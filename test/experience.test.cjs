@@ -36,3 +36,19 @@ test('failed experience save never falsely commits launch or prompt dismissal',t
 test('notified and dismissed update versions survive relaunch without accepting arbitrary flags',t=>{
  const file=fixture(t),store=new ExperienceStore(file);store.markNotified('0.2.0');store.dismissUpdate('0.2.0');const again=new ExperienceStore(file).snapshot();assert.equal(again.notifiedVersion,'0.2.0');assert.equal(again.dismissedVersion,'0.2.0');assert.throws(()=>store.markNotified('bad'));
 });
+test('after it is shown the support prompt comes back every 30 days, 6 months after Contribute',t=>{
+ const file=fixture(t);let store=new ExperienceStore(file,at('2026-12-01'));store.recordLaunch(false);
+ store.now=at('2026-12-02');store.recordLaunch(false);assert.equal(store.snapshot().supportDue,true);
+ store.dismissSupport();
+ store.now=at('2026-12-31');assert.equal(store.snapshot().supportDue,false,'day 29');
+ store.now=at('2027-01-01');assert.equal(store.snapshot().supportDue,true,'day 30');
+ store.dismissSupport(true);store.dismissSupport();
+ assert.equal(new ExperienceStore(file).state.supportWaitDays,182,'a close right after Contribute keeps the 6 months, through a reload');
+ store.now=at('2027-06-30');assert.equal(store.snapshot().supportDue,false,'day 180');
+ store.now=at('2027-07-02');assert.equal(store.snapshot().supportDue,true,'day 182');
+});
+test('a card closed before monthly asks returns 30 days after the last active day',t=>{
+ const file=fixture(t);fs.writeFileSync(file,JSON.stringify({version:1,launches:6,tourDone:true,supportDismissed:true,notifiedVersion:null,dismissedVersion:null,firstOpenDay:'2026-11-20',activeDays:9,lastActiveDay:'2026-12-03',supportNotified:true}));
+ const store=new ExperienceStore(file,at('2027-01-01'));assert.equal(store.state.supportShownDay,'2026-12-03');assert.equal(store.snapshot().supportDue,false);
+ store.now=at('2027-01-02');assert.equal(store.snapshot().supportDue,true);
+});

@@ -91,7 +91,10 @@ async function start(){
  ipcMain.handle('screen-color:state',event=>{validateSender(event);return snapshot();});
  ipcMain.handle('screen-color:action',async(event,type: unknown,payload: unknown): Promise<ActionResult>=>{
   validateSender(event);try{
-   if(type==='openSupport'){await shell.openExternal(supportURL(payload));return {ok:true,state:snapshot()};}
+   if(type==='openSupport'){await shell.openExternal(supportURL(payload));
+    // Contribute while the card is due: it waits 6 months instead of 30 days.
+    if(payload==='help'&&experience.supportDue()){experience.dismissSupport(true);publish();}
+    return {ok:true,state:snapshot()};}
    if(type==='finishTour'){experience.finishTour();publish();return {ok:true,state:snapshot()};}
    if(type==='dismissSupport'){experience.dismissSupport();publish();return {ok:true,state:snapshot()};}
    if(type==='checkUpdates'){await updater.check();return {ok:true,state:snapshot()};}
@@ -124,7 +127,7 @@ async function start(){
  initialized=true;
  if(!process.argv.includes('--background')||controller.error){if(process.argv.includes('--full-app'))showWindow();else await showPopup(undefined,false);}
  for(const argv of pendingLaunches.splice(0))handleLaunch(argv);
- if(!smoke){noteActive();const nudge=setTimeout(supportNudge,2*60*1000);nudge.unref();activeTimer=setInterval(()=>{noteActive();supportNudge();},60*60*1000);activeTimer.unref();updater.check().catch(error=>log(errorMessage(error)));updateTimer=setInterval(()=>updater.check().catch(error=>log(errorMessage(error))),6*60*60*1000);updateTimer.unref();}
+ if(!smoke){noteActive();const nudge=setTimeout(supportNudge,2*60*1000);nudge.unref();activeTimer=setInterval(()=>{noteActive();supportNudge();publish();},60*60*1000);activeTimer.unref();updater.check().catch(error=>log(errorMessage(error)));updateTimer=setInterval(()=>updater.check().catch(error=>log(errorMessage(error))),6*60*60*1000);updateTimer.unref();}
  if(smoke)await runSmoke();
 }
 // Screen Color works from the tray, so a day with the effect on counts as a day of use.
