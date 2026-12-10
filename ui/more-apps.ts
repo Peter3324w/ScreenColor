@@ -1,17 +1,17 @@
 /* More apps: Peter's other apps, from the Cave (lib/more-apps.cts fetches and
-   caches the list in the main process). Grouped Out now, In beta, Coming
-   soon; Screen Color itself is left out. Get it and Learn more both open the
+   caches the list in the main process). Grouped Out now, In beta (Coming
+   soon is left out); Screen Color itself is left out. Get it and Learn more both open the
    app's Cave page, never an installer. The same page as in Kinora, Swift
    Downloader, Slipstream and PlayTime. Cards are built with DOM calls and
    textContent only: nothing from the network becomes markup. */
 import { createBrowserAPI } from './browser-api';
 import { query,all,message } from './dom';
-import type { MoreApp,MoreAppsResult,MoreAppStage } from '../shared/types';
+import type { MoreApp,MoreAppsMode,MoreAppsResult,MoreAppStage } from '../shared/types';
 
 const api=window.screenColor||createBrowserAPI();
 const CAVE_APPS='https://peters-cave.vercel.app/apps';
 const GROUPS: {stage: MoreAppStage;label: string}[]=[
-  {stage:'out',label:'Out now'},{stage:'beta',label:'In beta'},{stage:'soon',label:'Coming soon'}
+  {stage:'out',label:'Out now'},{stage:'beta',label:'In beta'}
 ];
 const SVG='http://www.w3.org/2000/svg';
 
@@ -69,12 +69,12 @@ function render(state: MoreAppsResult|null): void {
   if(!state){
     const grid=el('div','ma-grid');for(let i=0;i<3;i++)grid.append(el('div','ma-card ma-ghost'));body.append(grid);return;
   }
-  if(state.source!=='live'){
+  if(state.offline){
     const note=el('div','ma-offline');
     note.append(el('span',undefined,state.source==='builtin'
       ?'Couldn’t reach Peter’s Cave, so this is the list that came with Screen Color.'
       :'Showing the list from your last visit. Peter’s Cave couldn’t be reached just now.'));
-    const retry=el('button','quiet-button');retry.append(icon('Refresh'),'Try again');retry.disabled=busy;retry.addEventListener('click',()=>void load(true));
+    const retry=el('button','quiet-button');retry.append(icon('Refresh'),'Try again');retry.disabled=busy;retry.addEventListener('click',()=>void load('force'));
     note.append(retry);body.append(note);
   }
   for(const group of GROUPS){
@@ -90,10 +90,14 @@ function render(state: MoreAppsResult|null): void {
 }
 
 let current: MoreAppsResult|null=null;
-async function load(force: boolean): Promise<void> {
+// The first answer comes at once (the saved list); a stale one is swapped for the fresh list when it lands.
+async function load(mode: MoreAppsMode): Promise<void> {
   if(busy)return;busy=true;if(!current)render(null);
-  try{current=await api.moreApps(force);}catch(error){console.error('More apps: '+message(error));}
+  try{
+    current=await api.moreApps(mode);
+    if(current.stale){render(current);current=await api.moreApps('fresh');}
+  }catch(error){console.error('More apps: '+message(error));}
   finally{busy=false;render(current);}
 }
-// Loaded when the page is opened (cheap: the main process answers from its cache).
-for(const button of all('[data-view="more-apps"]'))button.addEventListener('click',()=>void load(false));
+// Loaded when the page is opened (instant: the main process answers from its saved copy).
+for(const button of all('[data-view="more-apps"]'))button.addEventListener('click',()=>void load('now'));

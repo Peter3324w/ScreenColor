@@ -8,7 +8,7 @@ import {NativeBridge,type EngineBridge} from '../lib/bridge.cjs';
 import {Controller} from '../lib/controller.cjs';
 import {Popup} from './popup.cjs';
 import {supportURL} from '../lib/support.cjs';
-import {loadMoreApps,moreAppLink} from '../lib/more-apps.cjs';
+import {moreAppsSource,moreAppLink} from '../lib/more-apps.cjs';
 import {ExperienceStore} from '../lib/experience.cjs';
 import {UpdateChecker} from '../lib/updates.cjs';
 import {StartupRegistration} from '../lib/startup.cjs';
@@ -90,12 +90,15 @@ async function start(){
  window.on('focus',()=>{if(initialized){refreshStartup();publish();}});window.on('hide',()=>{if(initialized)publish();});
  popup=new Popup(runtimeRoot,publish,windowColors.surface);log('Popup window created');
  ipcMain.handle('screen-color:state',event=>{validateSender(event);return snapshot();});
- // The More apps page's list, cached in userData. CAVE_URL points a dev run at a local Cave.
+ // The More apps page's list, cached in userData: answered at once, refreshed in the background, fetched
+ // once 20s after launch so the page usually opens on a fresh copy. CAVE_URL points a dev run at a local Cave.
  const moreAppsFile=path.join(app.getPath('userData'),'more-apps.json');
- ipcMain.handle('screen-color:more-apps',(event,force: unknown)=>{validateSender(event);return loadMoreApps('screen-color',{
+ const moreApps=moreAppsSource('screen-color',{
   fetch:(url,init)=>fetch(url,init),readCache:()=>JSON.parse(fs.readFileSync(moreAppsFile,'utf8')),
   writeCache:cache=>fs.writeFileSync(moreAppsFile,JSON.stringify(cache)),now:()=>Date.now(),
-  caveUrl:app.isPackaged?undefined:process.env.CAVE_URL},{force:force===true});});
+  caveUrl:app.isPackaged?undefined:process.env.CAVE_URL});
+ ipcMain.handle('screen-color:more-apps',(event,mode: unknown)=>{validateSender(event);return moreApps.list(mode);});
+ setTimeout(()=>void moreApps.warm(),20_000);
  ipcMain.handle('screen-color:action',async(event,type: unknown,payload: unknown): Promise<ActionResult>=>{
   validateSender(event);try{
    if(type==='openSupport'){await shell.openExternal(supportURL(payload));

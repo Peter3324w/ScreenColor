@@ -126,11 +126,17 @@ export interface MoreAppsResult {
   apps: MoreApp[];
   source: 'live' | 'cache' | 'builtin';
   fetchedAt: number | null;
+  /** The Cave couldn't be reached; this is the saved or built-in list. */
+  offline: boolean;
+  /** A quick answer; a fresh list is on its way (ask with 'fresh'). */
+  stale: boolean;
 }
+/** 'now' answers at once, 'fresh' waits for the running fetch, 'force' fetches again. */
+export type MoreAppsMode = 'now' | 'fresh' | 'force';
 export interface ScreenColorAPI {
   getState(): Promise<ScreenColorSnapshot>;
   /** Peter's other apps, from the Cave (lib/more-apps.cts). */
-  moreApps(force?: boolean): Promise<MoreAppsResult>;
+  moreApps(mode?: MoreAppsMode): Promise<MoreAppsResult>;
   action(...args: ActionArguments): Promise<ActionResult>;
   subscribe(listener: (state: ScreenColorSnapshot) => void): () => void;
 }
