@@ -1,6 +1,6 @@
 /* More apps: Peter's other apps, from the Cave (lib/more-apps.cts fetches and
-   caches the list in the main process). Grouped Out now, In beta, Coming
-   soon; Screen Color itself is left out. Get it and Learn more both open the
+   caches the list in the main process). Grouped Out now, In beta (Coming
+   soon is left out); Screen Color itself is left out. Get it and Learn more both open the
    app's Cave page, never an installer. The same page as in Kinora, Swift
    Downloader, Slipstream and PlayTime. Cards are built with DOM calls and
    textContent only: nothing from the network becomes markup. */
@@ -11,7 +11,7 @@ import type { MoreApp,MoreAppsMode,MoreAppsResult,MoreAppStage } from '../shared
 const api=window.screenColor||createBrowserAPI();
 const CAVE_APPS='https://peters-cave.vercel.app/apps';
 const GROUPS: {stage: MoreAppStage;label: string}[]=[
-  {stage:'out',label:'Out now'},{stage:'beta',label:'In beta'},{stage:'soon',label:'Coming soon'}
+  {stage:'out',label:'Out now'},{stage:'beta',label:'In beta'}
 ];
 const SVG='http://www.w3.org/2000/svg';
 
