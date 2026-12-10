@@ -2,6 +2,7 @@ import { defaultState } from '../lib/model.cjs';
 import { DEFAULT_VALUES,REFERENCE,validateValues } from '../lib/values.cjs';
 import filters = require('../shared/filter-presets.cjs');
 import { supportURL } from '../lib/support.cjs';
+import { BUILTIN,forPage,moreAppLink } from '../lib/more-apps.cjs';
 import type { ScreenColorAPI,ScreenColorSnapshot } from '../shared/types';
 export function createInitialState(): ScreenColorSnapshot {
   return {...defaultState(),version:'0.1.3',ready:true,error:null,warning:null,previewUntil:null,popupPinned:false,
@@ -13,7 +14,10 @@ export function createBrowserAPI(): ScreenColorAPI {
   let state=createInitialState();
   return {
     async getState(){return structuredClone(state);},
+    // The browser preview has no main process: the list that ships with the app.
+    async moreApps(){return {apps:forPage(BUILTIN,'screen-color'),source:'builtin',fetchedAt:null};},
     async action(...[type,payload]){
+      if(type==='openMoreApp'){window.open(moreAppLink(payload),'_blank','noopener,noreferrer');return {ok:true,state:structuredClone(state)};}
       if(type==='openSupport'){window.open(supportURL(payload),'_blank','noopener,noreferrer');return {ok:true,state:structuredClone(state)};}
       const next=structuredClone(state);
       if(type==='values'){next.values=validateValues(payload);next.enabled=true;next.profileId=null;}

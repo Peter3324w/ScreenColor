@@ -8,6 +8,7 @@ import {NativeBridge,type EngineBridge} from '../lib/bridge.cjs';
 import {Controller} from '../lib/controller.cjs';
 import {Popup} from './popup.cjs';
 import {supportURL} from '../lib/support.cjs';
+import {loadMoreApps,moreAppLink} from '../lib/more-apps.cjs';
 import {ExperienceStore} from '../lib/experience.cjs';
 import {UpdateChecker} from '../lib/updates.cjs';
 import {StartupRegistration} from '../lib/startup.cjs';
@@ -89,9 +90,19 @@ async function start(){
  window.on('focus',()=>{if(initialized){refreshStartup();publish();}});window.on('hide',()=>{if(initialized)publish();});
  popup=new Popup(runtimeRoot,publish,windowColors.surface);log('Popup window created');
  ipcMain.handle('screen-color:state',event=>{validateSender(event);return snapshot();});
+ // The More apps page's list, cached in userData. CAVE_URL points a dev run at a local Cave.
+ const moreAppsFile=path.join(app.getPath('userData'),'more-apps.json');
+ ipcMain.handle('screen-color:more-apps',(event,force: unknown)=>{validateSender(event);return loadMoreApps('screen-color',{
+  fetch:(url,init)=>fetch(url,init),readCache:()=>JSON.parse(fs.readFileSync(moreAppsFile,'utf8')),
+  writeCache:cache=>fs.writeFileSync(moreAppsFile,JSON.stringify(cache)),now:()=>Date.now(),
+  caveUrl:app.isPackaged?undefined:process.env.CAVE_URL},{force:force===true});});
  ipcMain.handle('screen-color:action',async(event,type: unknown,payload: unknown): Promise<ActionResult>=>{
   validateSender(event);try{
-   if(type==='openSupport'){await shell.openExternal(supportURL(payload));return {ok:true,state:snapshot()};}
+   if(type==='openSupport'){await shell.openExternal(supportURL(payload));
+    // Contribute while the card is due: it waits 6 months instead of 30 days.
+    if(payload==='help'&&experience.supportDue()){experience.dismissSupport(true);publish();}
+    return {ok:true,state:snapshot()};}
+   if(type==='openMoreApp'){await shell.openExternal(moreAppLink(payload,app.isPackaged?undefined:process.env.CAVE_URL||undefined));return {ok:true,state:snapshot()};}
    if(type==='finishTour'){experience.finishTour();publish();return {ok:true,state:snapshot()};}
    if(type==='dismissSupport'){experience.dismissSupport();publish();return {ok:true,state:snapshot()};}
    if(type==='checkUpdates'){await updater.check();return {ok:true,state:snapshot()};}
@@ -124,7 +135,7 @@ async function start(){
  initialized=true;
  if(!process.argv.includes('--background')||controller.error){if(process.argv.includes('--full-app'))showWindow();else await showPopup(undefined,false);}
  for(const argv of pendingLaunches.splice(0))handleLaunch(argv);
- if(!smoke){noteActive();const nudge=setTimeout(supportNudge,2*60*1000);nudge.unref();activeTimer=setInterval(()=>{noteActive();supportNudge();},60*60*1000);activeTimer.unref();updater.check().catch(error=>log(errorMessage(error)));updateTimer=setInterval(()=>updater.check().catch(error=>log(errorMessage(error))),6*60*60*1000);updateTimer.unref();}
+ if(!smoke){noteActive();const nudge=setTimeout(supportNudge,2*60*1000);nudge.unref();activeTimer=setInterval(()=>{noteActive();supportNudge();publish();},60*60*1000);activeTimer.unref();updater.check().catch(error=>log(errorMessage(error)));updateTimer=setInterval(()=>updater.check().catch(error=>log(errorMessage(error))),6*60*60*1000);updateTimer.unref();}
  if(smoke)await runSmoke();
 }
 // Screen Color works from the tray, so a day with the effect on counts as a day of use.

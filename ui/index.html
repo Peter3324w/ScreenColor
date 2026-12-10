@@ -4,7 +4,7 @@
  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'none'">
  <title>Screen Color</title><link rel="stylesheet" href="playtime-tokens.css"><link rel="stylesheet" href="style.css"><script src="playtime-appearance.js" defer></script><script src="icons.js" defer></script><script src="filter-presets.js" defer></script><script src="appearance.js" defer></script><script src="customise.js" defer></script><script src="color-matrix.js" defer></script><script src="image-preview.js" defer></script><script src="app.js" defer></script>
- <link rel="stylesheet" href="experience.css"><script src="mascot.js" defer></script><script src="experience.js" defer></script>
+ <link rel="stylesheet" href="experience.css"><link rel="stylesheet" href="more-apps.css"><script src="more-apps.js" defer></script><script src="mascot.js" defer></script><script src="experience.js" defer></script>
 </head>
 <body>
  <div class="app-shell">
@@ -15,6 +15,7 @@
     <button class="nav-item" data-view="profiles"><span data-icon="Layer" aria-hidden="true"></span> Filters</button>
    </nav>
    <div class="sidebar-tools">
+    <button class="nav-item" data-view="more-apps" title="More apps"><span data-icon="Element3" aria-hidden="true"></span>More apps</button>
     <button class="nav-item" data-support="help" title="Support Peter's work on Peter's Cave"><span data-icon="Heart" aria-hidden="true"></span>Help me</button>
     <div id="sidebar-customise" class="sidebar-customise">
      <div id="sidebar-customise-options" class="customise-pop" role="group" aria-label="Customise" hidden>
@@ -57,6 +58,7 @@
     <footer class="page-footer"><span id="saved-status" role="status">Settings saved on this PC</span><button id="save-profile" class="text-button"><span data-icon="SaveAdd" aria-hidden="true"></span>Save as profile</button></footer>
    </section>
    <section id="view-profiles" class="view" hidden><div class="page-heading"><div><h1>Find your look</h1><p>Start with a filter. Make it yours.</p></div><button id="save-profile-alt" class="accent-button"><span data-icon="Add" aria-hidden="true"></span>Save current look</button></div><section class="filter-section" aria-labelledby="filter-heading"><div class="section-heading"><h2 id="filter-heading">Starter filters</h2><span>8 looks</span></div><p class="filter-hint">Select a sample to apply it, then fine-tune in Adjustments. Judge the finished look on your screen.</p><div id="filter-compare" class="filter-compare" hidden><p>Your screen effect also changes these samples. Turn it off for a clean comparison.</p><button id="compare-filters" class="quiet-button" data-compare-filters>Compare samples</button></div><div id="filter-gallery" class="filter-gallery" role="group" aria-label="Starter filters"></div></section><section class="saved-looks" aria-labelledby="saved-looks-heading"><h2 id="saved-looks-heading">Your profiles</h2><p class="filter-hint">Your saved looks, alongside your original starting points.</p><div id="profile-list" class="profile-list"></div></section><p class="helper-copy">Profiles stay on this PC. Applying Default restores the screen's original color effect.</p></section>
+   <section id="view-more-apps" class="view more-apps" hidden aria-labelledby="more-apps-heading"><div class="page-heading"><div><h1 id="more-apps-heading">More apps</h1><p>Other apps I’ve made, all on Peter’s Cave</p></div></div><div id="more-apps-body" aria-live="polite"></div></section>
    <section id="view-tips" class="view" hidden aria-labelledby="tips-heading">
     <div class="page-heading"><div><h1 id="tips-heading">Tips &amp; help</h1><p>Get to know your controls and keep a look you like.</p></div></div>
     <div class="tips-content">
