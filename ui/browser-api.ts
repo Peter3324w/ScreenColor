@@ -15,7 +15,7 @@ export function createBrowserAPI(): ScreenColorAPI {
   return {
     async getState(){return structuredClone(state);},
     // The browser preview has no main process: the list that ships with the app.
-    async moreApps(){return {apps:forPage(BUILTIN,'screen-color'),source:'builtin',fetchedAt:null};},
+    async moreApps(){return {apps:forPage(BUILTIN,'screen-color'),source:'builtin',fetchedAt:null,offline:false,stale:false};},
     async action(...[type,payload]){
       if(type==='openMoreApp'){window.open(moreAppLink(payload),'_blank','noopener,noreferrer');return {ok:true,state:structuredClone(state)};}
       if(type==='openSupport'){window.open(supportURL(payload),'_blank','noopener,noreferrer');return {ok:true,state:structuredClone(state)};}

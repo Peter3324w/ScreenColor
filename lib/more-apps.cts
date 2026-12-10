@@ -107,13 +107,17 @@ async function logoToData(fetchImpl: FetchLike,url: string): Promise<string|null
   return `data:${type};base64,${base64(bytes)}`;
 }
 
-/** The list for the page. Never throws: a failed fetch falls back to the cache, then BUILTIN. */
-export async function loadMoreApps(self: string,io: MoreAppsIo,{force=false}: {force?: boolean}={}): Promise<MoreAppsResult> {
+function readSaved(io: MoreAppsIo): Cache|null {
   let cache: unknown=null;
   try{cache=io.readCache();}catch{}
-  const cached=record(cache)&&cache.v===CACHE_VERSION&&Array.isArray(cache.apps)&&cache.apps.length&&typeof cache.fetchedAt==='number'?cache as Cache:null;
+  return record(cache)&&cache.v===CACHE_VERSION&&Array.isArray(cache.apps)&&cache.apps.length&&typeof cache.fetchedAt==='number'?cache as Cache:null;
+}
+
+/** Fetches the list (or uses a fresh saved copy) and waits for it. offline is true only when the Cave couldn't be reached. Never throws. */
+export async function loadMoreApps(self: string,io: MoreAppsIo,{force=false}: {force?: boolean}={}): Promise<MoreAppsResult> {
+  const cached=readSaved(io);
   const now=io.now();
-  if(cached&&!force&&now-cached.fetchedAt<FRESH_MS)return {apps:forPage(cached.apps,self),source:'cache',fetchedAt:cached.fetchedAt};
+  if(cached&&!force&&now-cached.fetchedAt<FRESH_MS)return {apps:forPage(cached.apps,self),source:'cache',fetchedAt:cached.fetchedAt,offline:false,stale:false};
   try{
     const caveUrl=io.caveUrl||CAVE_URL;
     const res=await fetchWithTimeout(io.fetch,`${caveUrl}/api/apps`);
@@ -127,9 +131,31 @@ export async function loadMoreApps(self: string,io: MoreAppsIo,{force=false}: {f
       a.logoData=old.get(a.logo)||await logoToData(io.fetch,a.logo).catch(()=>null);
     }));
     try{io.writeCache({v:CACHE_VERSION,fetchedAt:now,apps} satisfies Cache);}catch{}
-    return {apps:forPage(apps,self),source:'live',fetchedAt:now};
+    return {apps:forPage(apps,self),source:'live',fetchedAt:now,offline:false,stale:false};
   }catch{
-    if(cached)return {apps:forPage(cached.apps,self),source:'cache',fetchedAt:cached.fetchedAt};
-    return {apps:forPage(BUILTIN,self),source:'builtin',fetchedAt:null};
+    if(cached)return {apps:forPage(cached.apps,self),source:'cache',fetchedAt:cached.fetchedAt,offline:true,stale:false};
+    return {apps:forPage(BUILTIN,self),source:'builtin',fetchedAt:null,offline:true,stale:false};
   }
+}
+
+/**
+ * What the main process hands the page. list(mode): 'now' (default) answers at once, never waiting on the
+ * network: a fresh saved copy, or else the saved copy (BUILTIN on a first run) marked stale while a refresh runs.
+ * 'fresh' waits for that refresh; 'force' fetches again (Try again). One fetch at a time; warm() fetches early.
+ */
+export function moreAppsSource(self: string,io: MoreAppsIo): {list(mode?: unknown): Promise<MoreAppsResult>;warm(): Promise<MoreAppsResult>} {
+  let running: Promise<MoreAppsResult>|null=null;
+  const refresh=(force: boolean): Promise<MoreAppsResult>=>running??=loadMoreApps(self,io,{force}).finally(()=>{running=null;});
+  return {
+    async list(mode){
+      if(mode==='force')return refresh(true);
+      if(mode==='fresh')return refresh(false);
+      const saved=readSaved(io);
+      if(saved&&io.now()-saved.fetchedAt<FRESH_MS)return {apps:forPage(saved.apps,self),source:'cache',fetchedAt:saved.fetchedAt,offline:false,stale:false};
+      void refresh(false);
+      return saved?{apps:forPage(saved.apps,self),source:'cache',fetchedAt:saved.fetchedAt,offline:false,stale:true}
+        :{apps:forPage(BUILTIN,self),source:'builtin',fetchedAt:null,offline:false,stale:true};
+    },
+    warm:()=>refresh(false),
+  };
 }
