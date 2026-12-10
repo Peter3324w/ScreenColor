@@ -50,6 +50,8 @@ export type SupportDestination = 'help' | 'apps' | 'feedback' | 'issues' | 'guid
 export type WindowColors = { background: string; surface: string };
 export type ActionPayloads = ControllerPayloads & {
   openSupport: SupportDestination;
+  /** An app's page from the More apps list (checked by lib/more-apps.cts). */
+  openMoreApp: string;
   finishTour: undefined;
   dismissSupport: undefined;
   checkUpdates: undefined;
@@ -106,8 +108,29 @@ export type ActionArguments = {
   [K in keyof ActionPayloads]: ActionPayloads[K] extends undefined ?
     [type: K, payload?: undefined] : [type: K, payload: ActionPayloads[K]]
 }[keyof ActionPayloads];
+export type MoreAppStage = 'out' | 'beta' | 'soon';
+/** One app on the More apps page (lib/more-apps.cts). */
+export interface MoreApp {
+  slug: string;
+  name: string;
+  stage: MoreAppStage;
+  platform: string;
+  tagline: string;
+  page: string;
+  download: string | null;
+  logo: string | null;
+  logoData: string | null;
+  iconData: string | null;
+}
+export interface MoreAppsResult {
+  apps: MoreApp[];
+  source: 'live' | 'cache' | 'builtin';
+  fetchedAt: number | null;
+}
 export interface ScreenColorAPI {
   getState(): Promise<ScreenColorSnapshot>;
+  /** Peter's other apps, from the Cave (lib/more-apps.cts). */
+  moreApps(force?: boolean): Promise<MoreAppsResult>;
   action(...args: ActionArguments): Promise<ActionResult>;
   subscribe(listener: (state: ScreenColorSnapshot) => void): () => void;
 }
